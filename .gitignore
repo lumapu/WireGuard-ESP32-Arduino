@@ -2,3 +2,6 @@ build.sh
 .pio/
 .vscode/
 .env
+
+.vscode
+!.vscode/tasks.json

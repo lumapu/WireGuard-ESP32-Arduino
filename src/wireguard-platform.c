@@ -6,11 +6,24 @@
 #include "wireguard-platform.h"
 
 #include <stdlib.h>
+#include <string.h>
 #include "crypto.h"
 #include "lwip/sys.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/ctr_drbg.h"
 #include "esp_system.h"
+
+// WireGuard handshakes can reseed mbedTLS on the lwIP thread. Leave room for an interrupt.
+extern sys_thread_t __real_sys_thread_new(const char *, lwip_thread_fn, void *, int, int);
+
+sys_thread_t __wrap_sys_thread_new(const char *name, lwip_thread_fn thread, void *arg, int stacksize, int prio) {
+#if defined(CONFIG_IDF_TARGET_ESP32)
+	if (stacksize < 4096 && name && strcmp(name, TCPIP_THREAD_NAME) == 0) {
+		stacksize = 4096;
+	}
+#endif
+	return __real_sys_thread_new(name, thread, arg, stacksize, prio);
+}
 
 static struct mbedtls_ctr_drbg_context random_context;
 static struct mbedtls_entropy_context entropy_context;
